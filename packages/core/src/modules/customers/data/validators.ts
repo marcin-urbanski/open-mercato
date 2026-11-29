@@ -11,6 +11,7 @@ const uuid = () => z.string().uuid()
 export const CUSTOMER_PHONE_INVALID_MESSAGE_KEY = 'customers.people.form.primaryPhone.invalid'
 export const CUSTOMER_EMAIL_INVALID_MESSAGE_KEY = 'customers.people.form.primaryEmail.invalid'
 export const CUSTOMER_URL_INVALID_MESSAGE_KEY = 'customers.people.form.websiteUrl.invalid'
+export const CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY = 'customers.errors.tooLong'
 export const ACTIVITY_DATE_REQUIRED_MESSAGE_KEY = 'customers.activities.errors.dateRequired'
 export const ACTIVITY_TIME_REQUIRED_MESSAGE_KEY = 'customers.activities.errors.timeRequired'
 export const ACTIVITY_PHONE_REQUIRED_MESSAGE_KEY = 'customers.activities.errors.phoneRequired'
@@ -33,7 +34,7 @@ const phoneSchema = z.preprocess(
   z
     .string()
     .trim()
-    .max(50)
+    .max(50, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY)
     .refine((val) => isValidPhoneNumber(val), { message: CUSTOMER_PHONE_INVALID_MESSAGE_KEY })
     .nullable()
     .optional(),
@@ -41,25 +42,25 @@ const phoneSchema = z.preprocess(
 
 const clearableEmailSchema = z.preprocess(
   emptyStringToNull,
-  z.string().email(CUSTOMER_EMAIL_INVALID_MESSAGE_KEY).max(320).nullable().optional(),
+  z.string().email(CUSTOMER_EMAIL_INVALID_MESSAGE_KEY).max(320, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY).nullable().optional(),
 )
 
 const clearableUrlSchema = z.preprocess(
   emptyStringToNull,
-  z.string().url(CUSTOMER_URL_INVALID_MESSAGE_KEY).max(300).nullable().optional(),
+  z.string().url(CUSTOMER_URL_INVALID_MESSAGE_KEY).max(300, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY).nullable().optional(),
 )
 
 // Domain is a plain (non-URL) string that maps to a nullable column, so blanking
 // a previously-set value on edit must transmit null to clear it. See #2529.
 const clearableDomainSchema = z.preprocess(
   emptyStringToNull,
-  z.string().trim().max(200).nullable().optional(),
+  z.string().trim().max(200, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY).nullable().optional(),
 )
 
 // Plain optional string fields that map to nullable columns: blanking a previously-set
 // value on edit must transmit null to clear it, not be silently dropped. See #3050.
-const clearableStringSchema = (max: number) =>
-  z.preprocess(emptyStringToNull, z.string().trim().max(max).nullable().optional())
+const clearableStringSchema = (max: number, message: string = CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY) =>
+  z.preprocess(emptyStringToNull, z.string().trim().max(max, message).nullable().optional())
 
 const moneyInputSchema = <T extends z.ZodType>(schema: T) => withDecimalCaps(schema)
 
@@ -95,7 +96,7 @@ const nextInteractionSchema = z
   })
   .strict()
 
-const displayNameSchema = z.string().trim().min(1).max(200)
+const displayNameSchema = z.string().trim().min(1).max(200, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY)
 
 const baseEntitySchema = {
   displayName: displayNameSchema,
@@ -104,29 +105,29 @@ const baseEntitySchema = {
   ownerUserId: uuid().optional(),
   primaryEmail: clearableEmailSchema,
   primaryPhone: phoneSchema,
-  status: z.string().trim().max(100).optional(),
-  lifecycleStage: z.string().trim().max(100).optional(),
-  source: z.string().trim().max(150).optional(),
-  temperature: z.string().trim().max(100).optional(),
-  renewalQuarter: z.string().trim().max(100).optional(),
+  status: z.string().trim().max(100, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY).optional(),
+  lifecycleStage: z.string().trim().max(100, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY).optional(),
+  source: z.string().trim().max(150, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY).optional(),
+  temperature: z.string().trim().max(100, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY).optional(),
+  renewalQuarter: z.string().trim().max(100, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY).optional(),
   isActive: z.boolean().optional(),
   nextInteraction: nextInteractionSchema.nullable().optional(),
   tags: z.array(uuid()).optional(),
 }
 
 const personDetailsSchema = {
-  preferredName: z.string().trim().max(120).optional(),
-  jobTitle: z.string().trim().max(150).optional(),
-  department: z.string().trim().max(150).optional(),
-  seniority: z.string().trim().max(100).optional(),
-  timezone: z.string().trim().max(120).optional(),
+  preferredName: z.string().trim().max(120, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY).optional(),
+  jobTitle: z.string().trim().max(150, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY).optional(),
+  department: z.string().trim().max(150, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY).optional(),
+  seniority: z.string().trim().max(100, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY).optional(),
+  timezone: z.string().trim().max(120, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY).optional(),
   linkedInUrl: clearableUrlSchema,
   twitterUrl: clearableUrlSchema,
   companyEntityId: uuid().nullable().optional(),
 }
 
-const personFirstNameSchema = z.string().trim().min(1).max(120)
-const personLastNameSchema = z.string().trim().min(1).max(120)
+const personFirstNameSchema = z.string().trim().min(1).max(120, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY)
+const personLastNameSchema = z.string().trim().min(1).max(120, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY)
 
 export const COMPANY_TAX_ID_MAX_LENGTH = 64
 export const COMPANY_TAX_ID_TOO_LONG_MESSAGE_KEY = 'customers.companies.form.taxId.tooLong'
@@ -137,10 +138,10 @@ const companyDetailsSchema = {
   brandName: clearableStringSchema(200),
   domain: clearableDomainSchema,
   websiteUrl: clearableUrlSchema,
-  industry: z.string().trim().max(150).optional(),
+  industry: z.string().trim().max(150, CUSTOMER_VALUE_TOO_LONG_MESSAGE_KEY).optional(),
   sizeBucket: clearableStringSchema(100),
   annualRevenue: clearableRevenueSchema,
-  taxId: clearableStringSchema(COMPANY_TAX_ID_MAX_LENGTH),
+  taxId: clearableStringSchema(COMPANY_TAX_ID_MAX_LENGTH, COMPANY_TAX_ID_TOO_LONG_MESSAGE_KEY),
 }
 
 export const personCreateSchema = scopedSchema.extend({
